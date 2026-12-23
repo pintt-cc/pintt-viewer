@@ -10,16 +10,18 @@ import { ApiError, cachedList, fetchList, keyOf, listInMemory, loadBoards, prefe
 import Link from "../shims/link";
 import { ArticleRow } from "./Rows";
 
-const RANGES: [string, string][] = [["today", "24 小時內"], ["week", "一週內"], ["month", "一個月內"]];
-const SORTS: [string, string][] = [["hot", "推文最多"], ["new", "最新"]];
+// 和網站相同：預設「即時」（最近一小時推文增加最多的在前，還沒爆的也列，固定看最近一天）
+const RANGES: [string, string][] = [["today", "一天內"], ["week", "一週內"], ["month", "一個月內"]];
+const SORTS: [string, string][] = [["trend", "即時"], ["hot", "最爆"], ["new", "最新爆文"]];
 const PREFETCH_FIRST = 6;
 
 const sameKey = (a: Row, b: Row) => a.board === b.board && a.ptt_id === b.ptt_id;
 
 export default function ListScreen({ loc, board }: { loc: Loc; board: string | null }) {
   const sp = new URLSearchParams(loc.search);
-  const range = RANGES.some(([k]) => k === sp.get("range")) ? sp.get("range")! : "today";
-  const sort = SORTS.some(([k]) => k === sp.get("sort")) ? sp.get("sort")! : "hot";
+  const sort = SORTS.some(([k]) => k === sp.get("sort")) ? sp.get("sort")! : "trend";
+  const trend = sort === "trend";
+  const range = trend ? "today" : RANGES.some(([k]) => k === sp.get("range")) ? sp.get("range")! : "week";
   const base = `/api/app/home?range=${range}&sort=${sort}${board ? `&board=${encodeURIComponent(board)}` : ""}`;
   const first = `${base}&page=1`;
   const scroller = useScroller();
@@ -107,8 +109,8 @@ export default function ListScreen({ loc, board }: { loc: Loc; board: string | n
   }, [more, loadMore, scroller, items.length]);
 
   const here = board ? `/b/${board}` : "/";
-  const href = (r: string, s: string) => `${here}${r === "today" && s === "hot" ? "" : `?range=${r}&sort=${s}`}`;
-  const title = board ? `${boardTitle || board}板` : "熱門文章";
+  const href = (r: string, s: string) => `${here}${s === "trend" ? "" : `?range=${r}&sort=${s}`}`;
+  const title = board ? `${boardTitle || board}板` : trend ? "即時熱門" : "熱門文章";
   return (
     <>
       <header className="pv-bar">
@@ -117,11 +119,16 @@ export default function ListScreen({ loc, board }: { loc: Loc; board: string | n
         </button>
         <h1>{title}</h1>
         <span className="pv-bar-right">
-          <Dropdown label="時間範圍" value={range} options={RANGES.map(([key, label]) => ({ key, label, href: href(key, sort) }))} />
-          <Dropdown label="排序" value={sort} options={SORTS.map(([key, label]) => ({ key, label, href: href(range, key) }))} />
+          <Dropdown label="排序" value={sort} options={SORTS.map(([key, label]) => ({ key, label, href: href(trend ? "week" : range, key) }))} />
+          {/* 即時固定看最近一天：選更長的時間就換成那段時間的「最爆」 */}
+          <Dropdown label="時間範圍" value={range} options={RANGES.map(([key, label]) => ({ key, label, href: href(key, trend && key !== range ? "hot" : sort) }))} />
         </span>
       </header>
-      {board && <div className="pv-crumb"><Link href="/">‹ 全站熱門</Link><Link href="/boards">所有看板</Link></div>}
+      {board ? (
+        <div className="pv-crumb"><Link href="/">‹ 全站熱門</Link><Link href={`/b/${board}/all`}>{boardTitle || board}板全部文章 ›</Link><Link href="/boards">所有看板</Link></div>
+      ) : (
+        <div className="pv-crumb"><Link href="/boards">所有看板</Link><Link href="/memes">梗圖牆</Link><Link href="/topics">熱門話題</Link></div>
+      )}
       {err && (
         <div className="pv-note" role="status">
           {err.kind === "offline" ? (has ? "離線中，顯示的是上次的列表。" : "離線中，而且這個列表沒有存過。") : err.message}

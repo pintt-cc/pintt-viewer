@@ -2,6 +2,7 @@
 // 每個歷史項目有一個編號（存在 history.state），App 用它記住哪些畫面還留著、各自捲到哪裡，
 // 所以按「返回」時畫面是原本那一個，不用重新載入、也不會跳回最上面。
 import { useSyncExternalStore } from "react";
+import { matchRoute } from "@/views/routes";
 
 export type Loc = { id: number; path: string; search: string };
 
@@ -49,19 +50,21 @@ export function useLoc(): Loc {
 export type Route =
   | { kind: "list"; board: string | null }
   | { kind: "article"; board: string; pid: string }
-  | { kind: "boards" }
   | { kind: "search" }
   | { kind: "saved" }
+  /** 網站的頁面（全部文章、所有看板、梗圖、話題…），原樣拿來用 */
+  | { kind: "page" }
   | { kind: "other" };
 
 export function routeOf(path: string): Route {
   let m: RegExpExecArray | null;
   if (path === "/" || path === "") return { kind: "list", board: null };
   if ((m = /^\/a\/([A-Za-z0-9_-]{1,12})\/(M\.[A-Za-z0-9.]{1,38})\/?$/.exec(path))) return { kind: "article", board: m[1], pid: m[2] };
-  if ((m = /^\/b\/([A-Za-z0-9_-]{1,12})(?:\/all)?\/?$/.exec(path))) return { kind: "list", board: m[1] };
-  if (path === "/boards") return { kind: "boards" };
+  // 熱門列表（全站、單一看板）用 App 自己的精簡列表；其餘網站有的頁面都原樣拿來用
+  if ((m = /^\/b\/([A-Za-z0-9_-]{1,12})\/?$/.exec(path))) return { kind: "list", board: m[1] };
   if (path === "/search") return { kind: "search" };
   if (path === "/saved") return { kind: "saved" };
+  if (matchRoute(path)) return { kind: "page" };
   return { kind: "other" };
 }
 

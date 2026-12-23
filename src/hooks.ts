@@ -12,6 +12,10 @@ export type Scroller = {
 export const ScrollerContext = createContext<Scroller>({ el: () => null, restore: () => {}, visible: true });
 export const useScroller = () => useContext(ScrollerContext);
 
+/** 目前是不是 BBS 風格（深色） */
+export const ThemeContext = createContext(false);
+export const useTheme = () => useContext(ThemeContext);
+
 export function useMedia(query: string): boolean {
   const [on, setOn] = useState(() => matchMedia(query).matches);
   useEffect(() => {

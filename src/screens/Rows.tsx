@@ -25,6 +25,7 @@ export const ArticleRow = memo(function ArticleRow({ it, current, showBoard }: {
           {showBoard && <span className="chip small">{it.board_title}</span>}
           <span>{fmtShort(it.posted_ts)}</span>
           {it.net >= 100 && <span>推 {num(it.net)}</span>}
+          {!!it.gain && it.gain > 0 && <span className="pv-gain">▲ {it.gain}／小時</span>}
           {it.image_count > 0 && <span>圖 {it.image_count}</span>}
           {it.deleted && <span>原文已刪</span>}
           {meta && <span className="pv-saved" title="已存在這台裝置，離線也能看">● 已保存</span>}

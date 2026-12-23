@@ -69,24 +69,26 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 10
 .pv-boards a:hover { border-color: var(--hot); }
 .pv-boards span { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 
-/* 文章 */
-.pv-art { max-width: 900px; margin: 0 auto; padding: 16px 16px 96px; display: flex; flex-direction: column; gap: 14px; }
+/* 文章：內容用網站的版面（.wrap.layout：主欄＋側欄，不夠寬時側欄排到下面） */
+.pv-detail { container-type: inline-size; }
+.pv-art.layout { max-width: 1240px; padding: 16px 12px 96px; gap: 16px; }
+.pv-art .aside-sticky { top: 70px; }
+.pv-art.pv-skel { display: flex; flex-direction: column; padding: 28px 20px; gap: 16px; }
+.pv-art.pv-skel span:first-child { height: 30px; width: 80%; }
 .pv-chunk { contain: layout style; }
-.pv-stat { display: flex; align-items: center; gap: 12px; font-size: 13.5px; font-weight: 700; }
-.pv-stat .up { color: var(--push); }
-.pv-stat .down { color: var(--boo); }
-.pv-stat-bar { flex: 1 1 auto; height: 6px; border-radius: 3px; overflow: hidden; display: flex; background: var(--input); }
-.pv-stat-bar i { display: block; min-width: 0; }
-.pv-stat-bar .u { background: var(--push); }
-.pv-stat-bar .a { background: var(--bar); }
-.pv-stat-bar .d { background: var(--boo); }
-.pv-related a { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 14.5px; }
-.pv-related a:hover .t { color: var(--hot); }
-.pv-related .s { flex: none; font-size: 12.5px; }
-.pv-foot { text-align: center; font-size: 13px; margin: 0; }
-.pv-foot a { color: var(--hot); font-weight: 700; margin-left: 6px; }
+/* 側欄排到下面時不要自己捲動 */
+@container (max-width: 939px) { .pv-art .aside-sticky { position: static; max-height: none; overflow: visible; } }
 .pv-toast { position: sticky; top: 62px; z-index: 19; width: max-content; max-width: calc(100% - 24px); margin: 8px auto -44px; padding: 8px 14px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 13px; display: flex; gap: 12px; align-items: center; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
 .pv-toast button { color: inherit; text-decoration: underline; }
+
+/* 網站的頁面（全部文章、所有看板、梗圖…）：佔滿列表與文章兩欄，樣式就是網站的 */
+.pv-full { flex: 1 1 0; }
+.pv-sitebar { gap: 12px; }
+.pv-sitebar .nav { flex: 1 1 auto; }
+.pv-sitebar .nav a { padding: 6px 12px; font-size: 14px; }
+.pv-content { min-height: calc(100% - 160px); }
+.pv-full .footer { margin-top: 24px; }
+.pv-gain { color: var(--hot); font-weight: 700; }
 
 /* 底部分頁列（手機）；看文章時收起來，把畫面讓給內容 */
 .pv-tabs { flex: none; display: flex; background: var(--header); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -100,14 +102,14 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 10
 .pv-wide .pv-tabs a, .pv-wide .pv-tabs button { flex: none; padding: 10px 0; }
 .pv-wide .pv-tabs button { margin-top: auto; }
 .pv-wide .pv-panes { flex: 1 1 auto; min-width: 0; }
-.pv-wide .pv-master { flex: 0 0 clamp(360px, 32vw, 460px); border-right: 1px solid var(--border); }
+/* 左欄和手機版一樣寬、一樣的排法 */
+.pv-wide .pv-master { flex: 0 0 420px; border-right: 1px solid var(--border); }
 .pv-wide .pv-detail { flex: 1 1 0; }
 .pv-wide .pv-blank { display: grid; place-items: center; }
-.pv-wide .pv-master .pv-thumb { width: 64px; height: 64px; }
 .pv-wide .pv-offline { position: fixed; top: 0; left: 0; right: 0; z-index: 60; }
 
 @media (max-width: 720px) {
-  .pv-art { padding: 0 0 72px; gap: 10px; }
+  .pv-art.layout { padding: 0 0 72px; gap: 10px; }
   .pv-art .art, .pv-art .pushes-panel, .pv-art .digest, .pv-art .thread-box, .pv-art .panel { border-radius: 0; border-left: 0; border-right: 0; }
   .pv-art .art { border-top: 0; }
   .pv-art .art-nav { padding: 0 10px; }

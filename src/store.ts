@@ -17,6 +17,8 @@ export type Row = {
   board: string; board_title: string; ptt_id: string; title: string; posted_ts: string;
   net: number; up: number; down: number; arrow: number; deleted: boolean; image_count: number;
   thumb: string | null; images: string[]; heat: number[]; top: { tag: string; content: string | null }[];
+  /** 即時熱門：最近一小時推文增加多少 */
+  gain?: number | null;
 };
 export type ListData = { items: Row[]; page: number; has_more: boolean; total?: number | null };
 /** 裝置上每篇文章的小紀錄（列表畫「已讀」、已保存頁、清理用），整份放在記憶體 */
@@ -256,8 +258,11 @@ export function prefetch(key: string, urgent = false) {
   pump();
 }
 export function prefetchHref(href: string) {
-  const r = routeOf(href.split(/[?#]/)[0]);
+  const url = href.split("#")[0];
+  const r = routeOf(url.split("?")[0]);
   if (r.kind === "article") prefetch(keyOf(r.board, r.pid), true);
+  // 網站的頁面：手指碰到就先拿，放開時多半已經到了
+  else if (r.kind === "page" && navigator.onLine && !pageMem.has(url)) void fetchPage(url).catch(() => {});
 }
 
 // ---------- 列表 ----------
@@ -279,6 +284,49 @@ export async function fetchList(url: string, keep: boolean): Promise<ListData> {
     void run("kv", "readwrite", (s) => s.put(v, `list:${url}`));
   }
   return data;
+}
+
+// ---------- 網站的頁面 ----------
+/** /api/viewer/page 的回應：那一頁的資料（props），或要改去的網址，或沒有這一頁 */
+export type PageResult = { props?: Record<string, unknown>; redirect?: string; notFound?: boolean };
+const pageMem = new Map<string, PageResult>();
+export const pageInMemory = (url: string) => pageMem.get(url);
+function rememberPage(url: string, r: PageResult) {
+  pageMem.delete(url);
+  pageMem.set(url, r);
+  if (pageMem.size > 30) pageMem.delete(pageMem.keys().next().value!);
+}
+export async function cachedPage(url: string): Promise<PageResult | undefined> {
+  const hit = pageMem.get(url);
+  if (hit) return hit;
+  const v = await run<{ at: number; r: PageResult }>("kv", "readonly", (s) => s.get(`page:${url}`));
+  if (!v || Date.now() - v.at > KEEP_MS) return undefined;
+  rememberPage(url, v.r);
+  return v.r;
+}
+const pageFlights = new Map<string, Promise<PageResult>>();
+export function fetchPage(url: string): Promise<PageResult> {
+  const running = pageFlights.get(url);
+  if (running) return running;
+  const p = (async () => {
+    let res: Response;
+    try {
+      res = await fetch(`/api/viewer/page?path=${encodeURIComponent(url)}`, { credentials: "omit" });
+    } catch {
+      throw new ApiError("offline", "連不上網路");
+    }
+    const body = (await res.json().catch(() => null)) as PageResult | null;
+    if (res.status === 429) throw new ApiError("rate", "請求太頻繁，請稍等一下");
+    // 404、410、503 也帶著那一頁要顯示的內容（找不到、已下架、維護中的畫面）
+    if (!body || (!body.props && !body.redirect && !body.notFound)) throw new ApiError("error", `伺服器暫時沒有回應（${res.status}）`);
+    rememberPage(url, body);
+    // 只有正常的頁面存到裝置上（錯誤畫面不存；下架的頁面把舊的刪掉）
+    if (res.ok && body.props) void run("kv", "readwrite", (s) => s.put({ at: Date.now(), r: body }, `page:${url}`));
+    else if (!res.ok) void run("kv", "readwrite", (s) => s.delete(`page:${url}`));
+    return body;
+  })().finally(() => pageFlights.delete(url));
+  pageFlights.set(url, p);
+  return p;
 }
 
 export type BoardInfo = { name: string; title: string };

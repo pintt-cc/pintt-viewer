@@ -4,17 +4,19 @@
 // 不重新載入、不重畫，捲動位置也在原地。寬螢幕（電腦）左邊列表、右邊文章同時顯示。
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import LightboxHost from "@/components/Lightbox";
-import { ScrollerContext, useMedia, useOnline, type Scroller } from "./hooks";
+import { ScrollerContext, ThemeContext, useMedia, useOnline, type Scroller } from "./hooks";
 import { goBack, navigate, routeOf, useLoc, type Loc } from "./router";
 import ArticleScreen from "./screens/Article";
-import BoardsScreen from "./screens/Boards";
 import ListScreen from "./screens/List";
+import PageScreen from "./screens/Page";
 import SavedScreen from "./screens/Saved";
 import SearchScreen from "./screens/Search";
 import Link from "./shims/link";
 
 const MAX_ALIVE = 6;
 const HOME: Loc = { id: 0, path: "/", search: "" };
+/** 可以放在左欄的畫面：App 自己的精簡列表、搜尋、已保存 */
+const isMaster = (l: Loc) => ["list", "search", "saved"].includes(routeOf(l.path).kind);
 
 function Screen({ loc, visible, children }: { loc: Loc; visible: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -46,7 +48,7 @@ function Screen({ loc, visible, children }: { loc: Loc; visible: boolean; childr
   };
   const kind = routeOf(loc.path).kind;
   return (
-    <div className={`pv-screen pv-${kind === "article" ? "detail" : "master"}`} ref={ref} hidden={!visible} onScroll={onScroll}
+    <div className={`pv-screen pv-${kind === "article" ? "detail" : kind === "page" || kind === "other" ? "full" : "master"}`} ref={ref} hidden={!visible} onScroll={onScroll}
          onWheel={() => { waiting.current = false; }} onTouchMove={() => { waiting.current = false; }} data-kind={kind}>
       <ScrollerContext.Provider value={ctx}>{children}</ScrollerContext.Provider>
     </div>
@@ -58,7 +60,7 @@ function view(loc: Loc) {
   switch (r.kind) {
     case "list": return <ListScreen loc={loc} board={r.board} />;
     case "article": return <ArticleScreen board={r.board} pid={r.pid} />;
-    case "boards": return <BoardsScreen />;
+    case "page": return <PageScreen loc={loc} />;
     case "search": return <SearchScreen loc={loc} />;
     case "saved": return <SavedScreen />;
     default: return <NotHere path={loc.path} />;
@@ -77,6 +79,7 @@ function NotHere({ path }: { path: string }) {
 const TABS: [string, string, string][] = [
   ["/", "熱門", "M3 17l6-6 4 4 8-8M15 7h6v6"],
   ["/boards", "看板", "M4 6h16M4 12h16M4 18h16"],
+  ["/memes", "梗圖", "M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M9 9h.01"],
   ["/search", "搜尋", "M21 21l-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"],
   ["/saved", "已保存", "M6 4h12v16l-6-4-6 4z"],
 ];
@@ -100,7 +103,7 @@ export default function App() {
     list.push(loc);
     if (list.length > MAX_ALIVE) {
       // 最近的列表（寬螢幕左欄、返回時最常回去的地方）不拆
-      const base = [...list].reverse().find((l) => routeOf(l.path).kind !== "article");
+      const base = [...list].reverse().find((l) => isMaster(l));
       const victim = list.find((l) => l.id !== loc.id && l.id !== base?.id);
       list = list.filter((l) => l !== victim);
     }
@@ -110,7 +113,7 @@ export default function App() {
 
   // 寬螢幕看文章時，左欄顯示最近的列表；直接開文章進來的（前面沒有列表）就顯示熱門
   const baseLoc = route.kind === "article" && wide
-    ? [...alive].reverse().find((l) => routeOf(l.path).kind !== "article") ?? HOME
+    ? [...alive].reverse().find((l) => isMaster(l)) ?? HOME
     : null;
   const screens = baseLoc && baseLoc.id === 0 ? [baseLoc, ...alive] : alive;
 
@@ -135,15 +138,17 @@ export default function App() {
     return () => removeEventListener("keydown", onKey);
   }, []);
 
-  const tab = route.kind === "list" ? (route.board ? "/boards" : "/") : route.kind === "article" ? "" : loc.path;
+  const tab = route.kind === "list" ? (route.board ? "/boards" : "/") : route.kind === "article" ? ""
+    : /^\/memes?(\/|$)/.test(loc.path) ? "/memes" : route.kind === "page" ? (loc.path === "/boards" || loc.path.startsWith("/b/") ? "/boards" : "") : loc.path;
   return (
+    <ThemeContext.Provider value={bbs}>
     <div className={"app pv" + (bbs ? " bbs" : "") + (wide ? " pv-wide" : "") + (route.kind === "article" ? " pv-reading" : "")}>
       {!online && <div className="pv-offline" role="status">離線中：只能看已保存的文章</div>}
       <div className="pv-panes">
         {screens.map((l) => (
           <Screen key={l.id} loc={l} visible={l.id === loc.id || l.id === baseLoc?.id}>{view(l)}</Screen>
         ))}
-        {wide && route.kind !== "article" && (
+        {wide && isMaster(loc) && (
           <div className="pv-screen pv-detail pv-blank">
             <div className="pv-msg"><p className="muted">選一篇文章，內容會顯示在這裡。</p><p className="muted pv-keys">← → 上下篇　Esc 返回　/ 搜尋</p></div>
           </div>
@@ -156,14 +161,15 @@ export default function App() {
             <span>{label}</span>
           </Link>
         ))}
-        <button type="button" onClick={toggleTheme} aria-label={bbs ? "改用淺色" : "改用深色（BBS 風格）"}>
+        <button type="button" onClick={toggleTheme} aria-label={bbs ? "改用一般風格" : "改用 BBS 風格"}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={bbs ? "M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" : "M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"} />
           </svg>
-          <span>{bbs ? "淺色" : "深色"}</span>
+          <span>{bbs ? "一般" : "BBS"}</span>
         </button>
       </nav>
       <LightboxHost />
     </div>
+    </ThemeContext.Provider>
   );
 }

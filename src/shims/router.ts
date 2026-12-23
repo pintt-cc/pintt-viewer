@@ -6,7 +6,8 @@ export function useRouter() {
   return {
     asPath: loc.path + loc.search,
     pathname: loc.path,
-    query: Object.fromEntries(new URLSearchParams(loc.search)),
+    query: Object.fromEntries(new URLSearchParams(loc.search)) as Record<string, string | undefined>,
+    isReady: true,
     push: (to: string) => { navigate(to); return Promise.resolve(true); },
     replace: (to: string) => { navigate(to, { replace: true }); return Promise.resolve(true); },
     back: () => history.back(),
