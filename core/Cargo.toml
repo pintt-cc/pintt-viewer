@@ -1,0 +1,23 @@
+[package]
+name = "pintt-viewer-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "AGPL-3.0-or-later"
+description = "pintt-viewer 在瀏覽器裡跑的部分（WebAssembly）：搜尋存在裝置上的文章"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# 要和 Dockerfile 裡 wasm-bindgen-cli 的版本完全相同
+wasm-bindgen = "=0.2.130"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"

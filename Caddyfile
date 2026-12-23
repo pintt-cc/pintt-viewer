@@ -1,0 +1,30 @@
+{
+	admin off
+	auto_https off
+}
+
+# 只提供靜態檔。TLS、安全標頭、/api 由前面的反向代理處理。
+http://:8080 {
+	root * /srv/viewer
+	encode zstd gzip
+
+	# 檔名帶內容雜湊的程式檔：內容不會變，長期快取
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	# 首頁與 service worker 每次都要確認有沒有新版
+	@shell path / /index.html /sw.js
+	header @shell Cache-Control "no-cache"
+	@icons path /favicon.ico /favicon.svg /icon-192.png /icon-512.png /icon-maskable-512.png /apple-touch-icon.png /manifest.webmanifest
+	header @icons Cache-Control "public, max-age=86400"
+
+	# 程式檔：不存在就回 404（不能回首頁，瀏覽器會把 HTML 當程式執行失敗）
+	handle /assets/* {
+		file_server
+	}
+
+	# 其他網址都給首頁：畫面由程式依網址決定
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}
