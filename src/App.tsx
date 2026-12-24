@@ -80,6 +80,7 @@ const TABS: [string, string, string][] = [
   ["/", "熱門", "M3 17l6-6 4 4 8-8M15 7h6v6"],
   ["/boards", "看板", "M4 6h16M4 12h16M4 18h16"],
   ["/memes", "梗圖", "M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M9 9h.01"],
+  ["/links", "排行", "M5 20V10M12 20V4M19 20v-7"],
   ["/search", "搜尋", "M21 21l-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"],
   ["/saved", "已保存", "M6 4h12v16l-6-4-6 4z"],
 ];
@@ -139,7 +140,7 @@ export default function App() {
   }, []);
 
   const tab = route.kind === "list" ? (route.board ? "/boards" : "/") : route.kind === "article" ? ""
-    : /^\/memes?(\/|$)/.test(loc.path) ? "/memes" : route.kind === "page" ? (loc.path === "/boards" || loc.path.startsWith("/b/") ? "/boards" : "") : loc.path;
+    : /^\/memes?(\/|$)/.test(loc.path) ? "/memes" : /^\/(links?|fastest)(\/|$)/.test(loc.path) ? "/links" : route.kind === "page" ? (loc.path === "/boards" || loc.path.startsWith("/b/") ? "/boards" : "") : loc.path;
   return (
     <ThemeContext.Provider value={bbs}>
     <div className={"app pv" + (bbs ? " bbs" : "") + (wide ? " pv-wide" : "") + (route.kind === "article" ? " pv-reading" : "")}>

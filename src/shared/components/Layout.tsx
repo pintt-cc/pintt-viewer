@@ -34,6 +34,7 @@ export default function Layout({ title, site, boards, activeBoard, ticker, child
     navRef.current?.querySelector<HTMLElement>("a.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [activeBoard]);
   const memes = /^\/memes?(\/|$)/.test(pathname);
+  const ranks = /^\/(links?|fastest)(\/|$)/.test(pathname);
   return (
     <>
       <header className="pv-bar pv-sitebar">
@@ -43,7 +44,8 @@ export default function Layout({ title, site, boards, activeBoard, ticker, child
         <nav className="nav" aria-label="看板" ref={navRef}>
           <Link href="/" className={!activeBoard && !memes && pathname === "/" ? "on" : ""}>熱門</Link>
           {site?.memes !== false && <Link href="/memes" className={memes ? "on" : ""}>梗圖</Link>}
-          {site?.links && <Link href="/links" className={pathname === "/links" ? "on" : ""}>轉貼</Link>}
+          {/* 排行：爆文排行、轉貼排行（頁面裡互相切換），連結頁也算這一區 */}
+          <Link href="/links" className={ranks ? "on" : ""}>排行</Link>
           {list.map((b) => <Link key={b.name} href={`/b/${b.name}`} className={activeBoard === b.name ? "on" : ""}>{b.title}</Link>)}
           <Link href="/boards" className={pathname === "/boards" ? "on" : ""}>所有看板</Link>
           <Link href="/topics" className={pathname === "/topics" ? "on" : ""}>話題</Link>
