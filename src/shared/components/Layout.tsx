@@ -20,7 +20,7 @@ let lastBoards: Board[] = FALLBACK_BOARDS;
 
 export default function Layout({ title, site, boards, activeBoard, ticker, children }: {
   title: string; bbs: boolean; site?: Site; boards?: Board[]; activeBoard?: string | null; ticker?: Brief[];
-  children: ReactNode; noindex?: boolean; meta?: unknown; jsonLd?: unknown;
+  children: ReactNode; noindex?: boolean; meta?: unknown; jsonLd?: unknown; rss?: unknown;
 }) {
   const scroller = useScroller();
   const { pathname } = useRouter();
@@ -43,6 +43,7 @@ export default function Layout({ title, site, boards, activeBoard, ticker, child
         <nav className="nav" aria-label="看板" ref={navRef}>
           <Link href="/" className={!activeBoard && !memes && pathname === "/" ? "on" : ""}>熱門</Link>
           {site?.memes !== false && <Link href="/memes" className={memes ? "on" : ""}>梗圖</Link>}
+          {site?.links && <Link href="/links" className={pathname === "/links" ? "on" : ""}>轉貼</Link>}
           {list.map((b) => <Link key={b.name} href={`/b/${b.name}`} className={activeBoard === b.name ? "on" : ""}>{b.title}</Link>)}
           <Link href="/boards" className={pathname === "/boards" ? "on" : ""}>所有看板</Link>
           <Link href="/topics" className={pathname === "/topics" ? "on" : ""}>話題</Link>
